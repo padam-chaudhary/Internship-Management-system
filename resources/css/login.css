@@ -1,0 +1,207 @@
+
+        /* Login Page 
+        ======================================================= */
+        :root {
+            --ims-navy-1: #1c2b4a;
+            --ims-navy-2: #2c3e66;
+            --ims-blue: #3461f2;
+            --ims-blue-dark: #2650d6;
+            --ims-muted: #8b93a7;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #eef1f6;
+        }
+
+        .auth-shell {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 900px;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(20, 30, 60, 0.12);
+            border: 1px solid #e7e9f0;
+            background: #fff;
+        }
+
+        /* Left brand panel */
+        .brand-panel {
+            position: relative;
+            min-height: 460px;
+            background-image:
+                linear-gradient(155deg, rgba(20, 30, 58, 0.88) 0%, rgba(38, 54, 94, 0.82) 55%, rgba(20, 30, 58, 0.9) 100%),
+                url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80');
+            background-size: cover;
+            background-position: center;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2.5rem 2rem;
+        }
+
+        .brand-icon {
+            width: 68px;
+            height: 68px;
+            border-radius: 1rem;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(2px);
+        }
+
+        .brand-panel h1 {
+            font-weight: 700;
+            font-size: 1.9rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .brand-panel p {
+            color: #d7dcec;
+            font-size: 0.95rem;
+            max-width: 320px;
+            margin: 0 auto 2rem;
+            line-height: 1.5;
+        }
+
+        .brand-stats {
+            display: flex;
+            align-items: center;
+            gap: 1.75rem;
+        }
+
+        .brand-stats .stat-num {
+            font-weight: 700;
+            font-size: 1.35rem;
+            line-height: 1;
+        }
+
+        .brand-stats .stat-label {
+            font-size: 0.7rem;
+            letter-spacing: 0.06em;
+            color: #b9c1da;
+            text-transform: uppercase;
+            margin-top: 0.25rem;
+        }
+
+        .brand-stats .divider {
+            width: 1px;
+            height: 34px;
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Right form panel */
+        .form-panel {
+            padding: 3rem 2.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-panel h2 {
+            font-weight: 700;
+            font-size: 1.6rem;
+            color: #16213f;
+            margin-bottom: 0.4rem;
+        }
+
+        .form-panel .subtitle {
+            color: #7c8296;
+            font-size: 0.92rem;
+            margin-bottom: 1.75rem;
+            line-height: 1.5;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #16213f;
+        }
+
+        .input-group-text {
+            background: #fff;
+            border-right: none;
+            color: #9aa1b5;
+        }
+
+        .form-control {
+            border-left: none;
+            padding-top: 0.6rem;
+            padding-bottom: 0.6rem;
+        }
+
+        .input-group:has(.form-control:focus) {
+            box-shadow: 0 0 0 3px rgba(52, 97, 242, 0.15);
+            border-radius: 0.5rem;
+        }
+
+        .form-control:focus {
+            box-shadow: none;
+            border-color: #ced4e0;
+        }
+
+        .input-group .input-group-text,
+        .input-group .form-control {
+            border-color: #dfe2ea;
+        }
+
+        .forgot-link {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--ims-blue);
+            text-decoration: none;
+        }
+        .forgot-link:hover { text-decoration: underline; }
+
+        .toggle-password {
+            background: #fff;
+            border-left: none;
+            color: #9aa1b5;
+            cursor: pointer;
+        }
+
+        .form-check-label {
+            font-size: 0.85rem;
+            color: #55596b;
+        }
+
+        .btn-signin {
+            background: var(--ims-blue);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 0.7rem 1rem;
+            border-radius: 0.6rem;
+            transition: background 0.15s ease;
+        }
+        .btn-signin:hover { background: var(--ims-blue-dark); color: #fff; }
+
+        .signup-text {
+            font-size: 0.85rem;
+            color: #7c8296;
+            text-align: center;
+        }
+        .signup-text a {
+            color: var(--ims-blue);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .signup-text a:hover { text-decoration: underline; }
+
+        @media (max-width: 991.98px) {
+            .brand-panel { min-height: 260px; }
+        }
