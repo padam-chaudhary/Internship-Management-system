@@ -1,17 +1,3 @@
-{{--
-    Shared shell for every "dashboard-style" page (Dashboard, Profile, My Internship, etc).
-    Save this file as: resources/views/components/dashboard-layout.blade.php
-
-    Usage in any page:
-
-        <x-dashboard-layout title="Account Settings" subtitle="Manage your profile, security, and account preferences.">
-            ... page content only ...
-        </x-dashboard-layout>
-
-    $title / $subtitle are optional props shown as the page heading in the main content area.
-    $showTopbar (default true) controls whether the search + notification bell bar is shown
-    (the dashboard page uses it with "New Report"; other pages can turn it off or override it).
---}}
 @props(['title' => null, 'subtitle' => null])
 
 <!DOCTYPE html>
@@ -80,7 +66,7 @@
 
             {{-- Profile summary card --}}
             <div class="mx-4 mb-6 p-4 rounded-xl bg-white/5 flex items-center gap-3" :class="{ 'md:mx-2 md:px-2 md:justify-center': collapsed }">
-                <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'Alex Thompson') }}&background=2563eb&color=fff"
+                <img src="{{ auth()->user()->profile_photo_url ?? 'https://ui-avatars.com/api/?name='.urlencode(auth()->user()->name ?? 'Alex Thompson').'&background=2563eb&color=fff' }}"
                      alt="{{ auth()->user()->name ?? 'Alex Thompson' }}" class="w-11 h-11 rounded-full object-cover shrink-0">
                 <div class="min-w-0" x-show="!collapsed" x-transition>
                     <p class="text-white font-medium truncate">{{ auth()->user()->name ?? 'Alex Thompson' }}</p>
