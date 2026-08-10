@@ -20,6 +20,6 @@ class Company extends Model
 
     public function internships(): HasMany
     {
-        return $table->hasMany(Internship::class);
+        return $this->hasMany(Internship::class);
     }
 }

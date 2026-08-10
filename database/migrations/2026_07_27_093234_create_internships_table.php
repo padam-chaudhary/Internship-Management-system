@@ -21,6 +21,7 @@ return new class extends Migration
             $table->date('end_date');
             $table->integer('total_weeks')->default(24);
             $table->enum('status', ['PENDING', 'ACTIVE', 'COMPLETED', 'TERMINATED'])->default('PENDING');
+            $table->timestamp('mentor_verified_at')->nullable();
             $table->timestamps();
         });
     }

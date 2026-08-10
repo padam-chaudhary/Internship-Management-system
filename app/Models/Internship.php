@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Carbon\Carbon;
 
 class Internship extends Model
@@ -85,4 +86,17 @@ class Internship extends Model
         $remaining = now()->diffInDays($this->end_date, false);
         return $remaining > 0 ? (int) $remaining : 0;
     }
+
+    public function studentProfile(): HasOneThrough
+{
+    // internships.student_id -> users.id -> students.user_id
+    return $this->hasOneThrough(
+        Student::class,
+        \App\Models\User::class,
+        'id',        // users.id
+        'user_id',   // students.user_id
+        'student_id',// internships.student_id
+        'id'         // users.id
+    );
+}
 }
