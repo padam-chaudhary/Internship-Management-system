@@ -58,10 +58,16 @@
             </div>
 
             <div class="mb-3">
-                <label for="student_id" class="form-label">Student ID</label>
-                <input type="text" class="form-control" id="student_id" name="student_id"
-                       placeholder="2024001" value="{{ old('student_id') }}">
-            </div>
+    <label for="student_id" class="form-label">Student ID</label>
+    <input type="text" class="form-control" id="student_id" name="student_id"
+           placeholder="2024001" value="{{ old('student_id') }}" required>
+</div>
+
+            <div class="mb-3">
+    <label for="program" class="form-label">Program</label>
+    <input type="text" class="form-control" id="program" name="program"
+           placeholder="e.g. BCA" value="{{ old('program') }}" required>
+</div>
 
             <div class="mb-3">
                 <label for="email" class="form-label">University Email</label>

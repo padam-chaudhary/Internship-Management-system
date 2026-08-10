@@ -43,8 +43,8 @@ class RoleAndPermissionSeeder extends Seeder
             'view-feedback',
         ]);
 
-        $facultyRole = Role::firstOrCreate(['name' => 'faculty']);
-        $facultyRole->syncPermissions([
+        $facultySupervisorRole = Role::firstOrCreate(['name' => 'faculty_supervisor']);
+        $facultySupervisorRole->syncPermissions([
             'review-reports',
             'give-feedback',
             'view-feedback',
