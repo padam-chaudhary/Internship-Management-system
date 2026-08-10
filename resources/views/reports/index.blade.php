@@ -1,46 +1,54 @@
-<x-dashboard-layout title="Weekly Reports">
+<x-student-dashboard-layout title="Weekly Reports">
 
     <x-slot:headerActions>
         <button class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            New Report
+            <a href="{{ route('reports.create') }}" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+            New Report</a>
         </button>
+        
     </x-slot:headerActions>
 
-    @php
-        $totalReports = $totalReports ?? 12;
-        $newThisMonth = $newThisMonth ?? 2;
-        $totalProgress = $totalProgress ?? 60;
-
-        $pendingCount = $pendingCount ?? 2;
-        $avgWait = $avgWait ?? 3;
-        $latestSubmitted = $latestSubmitted ?? 'Week 11 submitted';
-
-        $completionRate = $completionRate ?? 92;
-        $completionDelta = $completionDelta ?? 5;
-
-        $submissions = $submissions ?? [
-            ['week' => 'Week 12', 'range' => 'Mar 18 - Mar 24, 2024', 'submitted' => 'Mar 24, 2024', 'status' => 'PENDING'],
-            ['week' => 'Week 11', 'range' => 'Mar 11 - Mar 17, 2024', 'submitted' => 'Mar 17, 2024', 'status' => 'APPROVED'],
-            ['week' => 'Week 10', 'range' => 'Mar 04 - Mar 10, 2024', 'submitted' => 'Mar 10, 2024', 'status' => 'NEEDS_REVISION'],
-            ['week' => 'Week 09', 'range' => 'Feb 26 - Mar 03, 2024', 'submitted' => 'Mar 03, 2024', 'status' => 'APPROVED'],
+   @php
+    $submissions = $reports->map(function ($r) {
+        return [
+            'id' => $r->id,
+            'week' => $r->report_type === 'final'
+                ? 'Final Report'
+                : 'Week ' . str_pad((string) ($r->week_number ?? 0), 2, '0', STR_PAD_LEFT),
+            'range' => $r->start_date->format('M d, Y') . ' - ' . $r->end_date->format('M d, Y'),
+            'submitted' => optional($r->submitted_at)->format('M d, Y') ?? '—',
+            'status' => $r->status,
         ];
+    })->all();
 
-        $statusStyles = [
-            'PENDING'         => 'bg-amber-50 text-amber-600',
-            'APPROVED'        => 'bg-emerald-50 text-emerald-600',
-            'NEEDS_REVISION'  => 'bg-rose-50 text-rose-500',
-        ];
-        $statusLabels = [
-            'PENDING'        => 'Pending',
-            'APPROVED'       => 'Approved',
-            'NEEDS_REVISION' => 'Needs Revision',
-        ];
-    @endphp
+    $statusStyles = [
+        'PENDING'        => 'bg-amber-50 text-amber-600',
+        'APPROVED'       => 'bg-emerald-50 text-emerald-600',
+        'NEEDS_REVISION' => 'bg-rose-50 text-rose-500',
+        'REJECTED'       => 'bg-rose-100 text-rose-700',
+    ];
+    $statusLabels = [
+        'PENDING'        => 'Pending',
+        'APPROVED'       => 'Approved',
+        'NEEDS_REVISION' => 'Needs Revision',
+        'REJECTED'       => 'Rejected',
+    ];
+@endphp
 
     <div class="space-y-6">
+        @if (session('success'))
+    <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-xl px-4 py-3">
+        {{ session('success') }}
+    </div>
+@endif
+@if (session('error'))
+    <div class="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl px-4 py-3">
+        {{ session('error') }}
+    </div>
+@endif
 
         {{-- Stat cards --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -135,7 +143,7 @@
                         @foreach ($submissions as $s)
                             <tr>
                                 <td class="py-3">
-                                    <a href="#" class="font-medium text-blue-600 hover:text-blue-700">{{ $s['week'] }}</a>
+                                    <a href="{{ route('reports.show', $s['id']) }}" class="font-medium text-blue-600 hover:text-blue-700">{{ $s['week'] }}</a>
                                 </td>
                                 <td class="py-3 text-slate-500">{{ $s['range'] }}</td>
                                 <td class="py-3 text-slate-500">{{ $s['submitted'] }}</td>
@@ -145,43 +153,31 @@
                                         {{ $statusLabels[$s['status']] ?? $s['status'] }}
                                     </span>
                                 </td>
-                                <td class="py-3 text-right">
-                                    @if ($s['status'] === 'PENDING')
-                                        <a href="#" class="text-slate-500 hover:text-slate-700 text-sm font-medium mr-4">View</a>
-                                        <a href="#" class="text-blue-600 hover:text-blue-700 text-sm font-medium">Edit</a>
-                                    @elseif ($s['status'] === 'NEEDS_REVISION')
-                                        <div class="flex flex-col items-end gap-0.5">
-                                            <a href="#" class="text-rose-600 hover:text-rose-700 text-sm font-semibold">Edit Now</a>
-                                            <a href="#" class="text-blue-600 hover:text-blue-700 text-xs font-medium">View Feedback</a>
-                                        </div>
-                                    @else
-                                        <a href="#" class="text-slate-500 hover:text-slate-700 text-sm font-medium">View</a>
-                                    @endif
-                                </td>
+                               <td class="py-3 text-right">
+    @if ($s['status'] === 'PENDING')
+        <a href="{{ route('reports.show', $s['id']) }}" class="text-slate-500 hover:text-slate-700 text-sm font-medium mr-4">View</a>
+        <a href="{{ route('reports.edit', $s['id']) }}" class="text-blue-600 hover:text-blue-700 text-sm font-medium">Edit</a>
+    @elseif ($s['status'] === 'NEEDS_REVISION')
+        <div class="flex flex-col items-end gap-0.5">
+            <a href="{{ route('reports.edit', $s['id']) }}" class="text-rose-600 hover:text-rose-700 text-sm font-semibold">Edit Now</a>
+            <a href="{{ route('reports.show', $s['id']) }}#feedback" class="text-blue-600 hover:text-blue-700 text-xs font-medium">View Feedback</a>
+        </div>
+    @else
+        <a href="{{ route('reports.show', $s['id']) }}" class="text-slate-500 hover:text-slate-700 text-sm font-medium">View</a>
+    @endif
+</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <div class="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
-                <p class="text-xs text-slate-400">Showing {{ count($submissions) }} of {{ $totalReports }} reports</p>
-                <div class="flex items-center gap-1">
-                    <button class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-50">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </button>
-                    <button class="w-7 h-7 flex items-center justify-center rounded-lg bg-blue-600 text-white text-xs font-semibold">1</button>
-                    <button class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-50 text-xs font-medium">2</button>
-                    <button class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-50 text-xs font-medium">3</button>
-                    <button class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-50">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
+           <div class="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
+    <p class="text-xs text-slate-400">Showing {{ $reports->count() }} of {{ $totalReports }} reports</p>
+    <div>
+        {{ $reports->links() }}
+    </div>
+</div>
         </div>
     </div>
-</x-dashboard-layout>
+</x-student-dashboard-layout>
