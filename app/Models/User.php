@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 // class User extends Authenticatable implements MustVerifyEmail
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasRoles;
 
@@ -19,7 +20,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'email',
         'password',
-        'avatar',
+        'phone',
+        'profile_photo_path',
+        'avatar_path',
+        'deactivation_requested_at',
     ];
 
     protected $hidden = [
@@ -35,9 +39,32 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    public function internship(): HasOne
+    public function student(): HasOne
     {
-        return $this->hasOne(Internship::class, 'student_id');
+        return $this->hasOne(Student::class);
+    }
+
+    /**
+     * Profile row when this user is a Faculty Supervisor.
+     * Populated only if a matching faculty_supervisors.user_id row exists.
+     */
+    public function facultySupervisorProfile(): HasOne
+    {
+        return $this->hasOne(FacultySupervisor::class);
+    }
+
+    /**
+     * Profile row when this user is a Company Mentor.
+     * Populated only if a matching company_mentors.user_id row exists.
+     */
+    public function companyMentorProfile(): HasOne
+    {
+        return $this->hasOne(CompanyMentor::class);
+    }
+
+    public function internships(): HasMany
+    {
+        return $this->hasMany(Internship::class, 'student_id');
     }
 
     public function reports(): HasMany
@@ -49,4 +76,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Document::class);
     }
+
+    public function notifications(): MorphMany
+{
+    return $this->morphMany(Notification::class, 'notifiable')->latest();
+}
+
+public function unreadNotifications(): MorphMany
+{
+    return $this->notifications()->whereNull('read_at');
+}
 }

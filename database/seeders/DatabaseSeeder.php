@@ -15,11 +15,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            RoleSeeder::class,             // roles must exist before assignRole() calls
+            AdminSeeder::class,
+            CompanySeeder::class,          // must run before CompanyMentorSeeder
+            FacultySupervisorSeeder::class,
+            CompanyMentorSeeder::class,    // needs Company records
+            StudentSeeder::class,
+            InternshipSeeder::class,       // needs students, mentors, and faculty supervisors
         ]);
     }
 }
