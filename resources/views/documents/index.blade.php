@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Document Management">
+<x-student-dashboard-layout title="Document Management">
 
     @php
         $totalFiles = $totalFiles ?? 24;
@@ -125,4 +125,4 @@
             </div>
         </div>
     </div>
-</x-dashboard-layout>
+</x-student-dashboard-layout>
