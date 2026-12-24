@@ -25,16 +25,28 @@ class Internship extends Model
         'end_date',
         'total_weeks',
         'status',
+        'mentor_verified_at',
+        'mentor_verified_by',
+        'disputed_at',
+        'dispute_reason',
+        'completion_recommended_at',
+        'completed_at',
+        'created_by',
+        'job_portal_internship_id',
     ];
 
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'mentor_verified_at' => 'datetime',
+        'disputed_at' => 'datetime',
+        'completion_recommended_at' => 'datetime',
+        'completed_at' => 'datetime',
     ];
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'student_id');
+        return $this->belongsTo(Student::class, 'student_id');
     }
 
     public function company(): BelongsTo
@@ -44,17 +56,17 @@ class Internship extends Model
 
     public function academicMentor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'academic_mentor_id');
+        return $this->belongsTo(FacultySupervisor::class, 'academic_mentor_id');
     }
 
     public function companySupervisor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'company_supervisor_id');
+        return $this->belongsTo(CompanyMentor::class, 'company_supervisor_id');
     }
 
-    public function weeklyReports(): HasMany
+    public function reports(): HasMany
     {
-        return $this->hasMany(WeeklyReport::class);
+        return $this->hasMany(Report::class);
     }
 
     public function documents(): HasMany
@@ -65,6 +77,16 @@ class Internship extends Model
     public function feedback(): HasMany
     {
         return $this->hasMany(Feedback::class);
+    }
+
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(Evaluation::class);
+    }
+
+    public function facultyAssignments(): HasMany
+    {
+        return $this->hasMany(FacultySupervisorAssignment::class);
     }
 
     // Dynamic Helpers
@@ -87,16 +109,14 @@ class Internship extends Model
         return $remaining > 0 ? (int) $remaining : 0;
     }
 
-    public function studentProfile(): HasOneThrough
-{
-    // internships.student_id -> users.id -> students.user_id
-    return $this->hasOneThrough(
-        Student::class,
-        \App\Models\User::class,
-        'id',        // users.id
-        'user_id',   // students.user_id
-        'student_id',// internships.student_id
-        'id'         // users.id
-    );
-}
+    public function isReadOnly(): bool
+    {
+        return in_array($this->status, [\App\Support\InternshipStatus::COMPLETED, \App\Support\InternshipStatus::TERMINATED], true);
+    }
+
+    public function studentProfile(): BelongsTo
+    {
+        // internships.student_id references students.id directly.
+        return $this->belongsTo(Student::class, 'student_id');
+    }
 }

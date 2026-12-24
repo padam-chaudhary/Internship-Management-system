@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-The Internship Management System (IMS) is a Laravel 12 web application that manages the **post-selection** internship lifecycle for a single college. It does not run job postings, applications, or shortlisting — that remains the responsibility of the existing **College Job Portal**. Once a student is selected for an internship on the Job Portal, the IMS takes over: importing the student, assigning a Faculty Supervisor, onboarding a Company Mentor, tracking weekly progress, collecting company-side verification and documents, and preserving a permanent, auditable internship record.
+The Internship Management System (IMS) is a Laravel 13 web application that manages the **post-selection** internship lifecycle for a single college. It does not run job postings, applications, or shortlisting — that remains the responsibility of the existing **College Job Portal**. Once a student is selected for an internship on the Job Portal, the IMS takes over: importing the student, assigning a Faculty Supervisor, onboarding a Company Mentor, tracking weekly progress, collecting company-side verification and documents, and preserving a permanent, auditable internship record.
 
 ## 2. Project Purpose
 
@@ -26,15 +26,15 @@ Role storage: Spatie `roles` — `admin`, `student`, `faculty_supervisor`, `comp
 
 | Layer | Technology | Reason |
 |---|---|---|
-| Backend framework | Laravel 12 (PHP 8.3+) | Mature MVC, Eloquent ORM, first-party auth/API tooling, matches the Job Portal's stack for easier integration conventions. |
+| Backend framework | Laravel 13 (PHP 8.3+) | Mature MVC, Eloquent ORM, first-party auth/API tooling, matches the Job Portal's stack for easier integration conventions. |
 | Database | MySQL 8 | Reliable relational engine, strong FK/constraint support needed for auditable records, widely supported on Laragon/production hosts. |
 | Frontend templating | Blade | Native to Laravel, server-rendered, low overhead for an internal college tool. |
-| CSS/UI | Bootstrap 5 | Fast to build consistent, role-differentiated dashboards without a heavy build pipeline. |
-| Interactivity | JavaScript ES6 + Fetch API | Native browser APIs, no extra framework needed for a mostly server-rendered app. |
-| Tables | DataTables | Sorting/searching/pagination for student, internship, and document lists out of the box. |
-| Charts | Chart.js | Lightweight dashboard visualizations (internship status breakdown, reports submitted vs. due). |
+| CSS/UI | Tailwind CSS + Bootstrap 5 (hybrid) | Tailwind utilities for custom components; Bootstrap 5 + Bootstrap Icons available via Vite for shared UI. |
+| Interactivity | JavaScript ES6 + Fetch API + Alpine.js | Native browser APIs plus Alpine.js for lightweight client-side interactivity. |
+| Tables | Tailwind / Alpine.js (native tables) | Sorting/searching handled client-side with Alpine; DataTables not yet installed. |
+| Charts | Chart.js (planned, not yet installed) | Lightweight dashboard visualizations; not yet wired into package.json/views. |
 | Icons | Bootstrap Icons | Consistent icon set, no extra dependency weight. |
-| Alerts/confirmations | SweetAlert2 | Clear confirmation flows for destructive/important actions (status changes, document verification). |
+| Alerts/confirmations | SweetAlert2 (planned, not yet installed) | Clear confirmation flows; not yet wired into package.json/views. |
 | Web auth | Laravel Breeze | Session-based login scaffolding for the four roles, minimal and auditable. |
 | API auth | Laravel Sanctum | Token-based auth for the Job Portal↔IMS REST integration and any first-party SPA/mobile use later. |
 | Authorization | Spatie Laravel Permission | Battle-tested RBAC, maps cleanly to the four roles and their distinct permission sets. |
@@ -42,7 +42,7 @@ Role storage: Spatie `roles` — `admin`, `student`, `faculty_supervisor`, `comp
 | File storage | Laravel Storage | Private disk for official internship documents; public disk for profile images. |
 | PDF | barryvdh/laravel-dompdf | Generates internship summary/report PDFs where needed (not certificates — those are uploaded by mentors, not generated). |
 | Notifications | Laravel Database Notifications | In-app notification center per role, no external dependency for v1. |
-| Build tooling | Vite, npm, Node.js | Laravel 12 default asset pipeline. |
+| Build tooling | Vite, npm, Node.js | Laravel 13 default asset pipeline. |
 | Testing | PHPUnit / Laravel testing tools, Postman | Feature/unit tests for app logic; Postman for exercising the Job Portal↔IMS API contract. |
 | VCS / local dev | Git, GitHub, Laragon, VS Code | Standard Laravel local dev loop. |
 
@@ -93,12 +93,12 @@ internships[status=in_progress], faculty_supervisor_assignments
         ▼
 company_mentors ↔ internships
         │
-        │  Company Mentor logs in, verifies student, uploads documents
-        ▼
-internship_documents, internships.mentor_verified_at
-        │
-        │  Student submits weekly_reports; Faculty Supervisor reviews → feedback
-        ▼
+         │  Company Mentor logs in, verifies student, uploads documents
+         ▼
+documents, internships.mentor_verified_at
+         │
+         │  Student submits weekly_reports; Faculty Supervisor reviews → feedback
+         ▼
 weekly_reports, feedback
         │
         │  Mentor submits evaluations; Admin/Faculty confirm completion criteria met
@@ -121,7 +121,7 @@ Historical internship record
 7. Admin links a Company Mentor to the internship (creates the mentor's user account + `company_mentors` profile if new).
 8. Company Mentor logs in, confirms/edits mentor info, verifies the student is actually working there (`internships.mentor_verified_at`), status → `pending_verification` until confirmed.
 9. Company Mentor uploads the Completion Certificate and Company Evaluation Report as the internship progresses/concludes.
-10. Faculty Supervisor monitors progress; Student submits `weekly_reports`; Faculty Supervisor leaves `feedback` on each.
+10. Faculty Supervisor monitors progress; Student submits `weekly_reports` (stored in `reports`); Faculty Supervisor leaves `feedback` on each.
 11. Company Mentor submits a formal `evaluations` entry.
 12. Admin/Faculty Supervisor confirm all completion criteria (mentor verification done, required documents present, evaluation submitted) and mark internship `completed`.
 13. Record is retained indefinitely for historical reference — no destructive cleanup job exists in v1.
@@ -163,8 +163,8 @@ If a mentor disputes/rejects (student not actually present), `internships.status
 ## 12. Document Upload and Verification Flow
 
 - Two upload paths, strictly separated by role:
-  - **Company Mentor** → `internship_documents` with `document_type` in {`completion_certificate`, `company_evaluation_report`, `other_company_document`}. Enforced server-side in `DocumentUploadPolicy` — the API rejects a student attempting to upload these types with `403`.
-  - **Student** → `internship_documents` with `document_type` in {`weekly_report_attachment`, `other_student_document`} only. Weekly reports themselves are a separate `weekly_reports` table; attachments reference the report.
+  - **Company Mentor** → `documents` with `document_type` in {`completion_certificate`, `company_evaluation_report`, `other_company_document`}. Enforced server-side in `DocumentPolicy` — the API rejects a student attempting to upload these types with `403`.
+  - **Student** → `documents` with `document_type` in {`weekly_report_attachment`, `other_student_document`} only. Weekly reports themselves are a separate `reports` table; attachments reference the report.
 - All files are stored on Laravel's **private** disk (`local`/`documents` disk), never `public`. Download requires a signed, authorization-checked route (`GET /documents/{document}/download`) — no direct storage URLs are ever exposed.
 - MIME type and size are validated at upload (Form Request), and the original filename is stored separately from the generated storage filename (UUID-based) to prevent path traversal / executable-extension tricks.
 - Admin can view all documents; Faculty Supervisor can view documents for assigned students; Company Mentor can view/upload documents only for their own assigned internships; Student can view (not upload) mentor-provided documents plus their own attachments.

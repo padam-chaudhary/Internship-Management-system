@@ -46,19 +46,19 @@
 
             <div>
                 <div class="flex items-center justify-between">
-                    <x-input-label for="student_id_number" :value="__('Student ID')" class="text-xs" />
+                    <x-input-label for="student_code" :value="__('Student ID')" class="text-xs" />
                     @unless ($isExternal)
                         <span class="text-[10px] font-medium text-slate-400">{{ __('Synced from Job Portal') }}</span>
                     @endunless
                 </div>
                 <input
-                    id="student_id_number" name="student_id_number" type="text"
+                    id="student_code" name="student_code" type="text"
                     class="mt-1 block w-full text-sm rounded-lg border-slate-300 {{ $isExternal ? '' : 'bg-slate-50' }}"
-                    value="{{ old('student_id_number', $student->student_id_number ?? '') }}"
+                    value="{{ old('student_code', $student->student_code ?? '') }}"
                     @unless ($isExternal) readonly disabled @endunless
                     @if ($isExternal) required @endif
                 >
-                <x-input-error class="mt-2" :messages="$errors->get('student_id_number')" />
+                <x-input-error class="mt-2" :messages="$errors->get('student_code')" />
             </div>
 
             <div class="sm:col-span-2 sm:max-w-xs">

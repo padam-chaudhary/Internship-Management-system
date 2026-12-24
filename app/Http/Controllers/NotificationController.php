@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Evaluation;
+use App\Models\Internship;
 use App\Models\Notification;
+use App\Models\Report;
+use App\Support\ReportStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 
@@ -24,15 +28,42 @@ class NotificationController extends Controller
 
         $notifications = $query->get();
 
-        return view('notifications.index', [
-            'unreadCount'            => $user->unreadNotifications()->count(),
-            'filters'                => ['All', 'Unread', 'Approvals', 'Deadlines'],
-            'activeFilter'           => $filter,
-            'todayNotifications'     => $notifications->filter(fn ($n) => $n->created_at->isToday())->values(),
-            'yesterdayNotifications' => $notifications->filter(fn ($n) => $n->created_at->isYesterday())->values(),
-            'earlierNotifications'   => $notifications->filter(
+        // Mentor-specific quick stats — only computed when this user is
+        // actually a company mentor, so we never fabricate numbers for
+        // roles that don't have "Active Interns" / "Evaluations Due".
+        $quickStats = null;
+
+        $isMentor = (bool) ($mentor = $user->companyMentorProfile);
+
+        if ($isMentor) {
+            $baseQuery = Internship::where('company_supervisor_id', $mentor->id);
+            $internshipIds = (clone $baseQuery)->pluck('id');
+
+            $evaluatedInternshipIds = Evaluation::where('company_mentor_id', $mentor->id)
+                ->pluck('internship_id');
+
+            $quickStats = [
+                'activeInterns'    => (clone $baseQuery)->where('status', \App\Support\InternshipStatus::IN_PROGRESS)->count(),
+                'reportsPending'   => Report::whereIn('internship_id', $internshipIds)
+                    ->where('status', ReportStatus::SUBMITTED)
+                    ->count(),
+                'evaluationsDue'   => (clone $baseQuery)->whereNotIn('id', $evaluatedInternshipIds)->count(),
+            ];
+        }
+
+        $view = $isMentor ? 'mentor.partials.notifications' : 'notifications.index';
+
+        return view($view, [
+            'mentor'                  => $mentor,
+            'unreadCount'             => $user->unreadNotifications()->count(),
+            'filters'                 => ['All', 'Unread', 'Approvals', 'Deadlines'],
+            'activeFilter'            => $filter,
+            'todayNotifications'      => $notifications->filter(fn ($n) => $n->created_at->isToday())->values(),
+            'yesterdayNotifications'  => $notifications->filter(fn ($n) => $n->created_at->isYesterday())->values(),
+            'earlierNotifications'    => $notifications->filter(
                 fn ($n) => ! $n->created_at->isToday() && ! $n->created_at->isYesterday()
             )->values(),
+            'quickStats' => $quickStats,
         ]);
     }
 

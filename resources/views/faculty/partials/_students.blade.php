@@ -2,11 +2,31 @@
 <div x-data="{
         students: [],
         loading: true,
+        formatDate(d) {
+            if (!d) return '';
+            return d.split('T')[0];
+        },
         async load() {
             this.loading = true;
             const res = await fetch('{{ route('faculty.api.students') }}');
             this.students = await res.json();
             this.loading = false;
+        },
+        async recommendCompletion(internshipId) {
+            if (!confirm('Recommend this internship for completion? This notifies administrators.')) return;
+            const res = await fetch(`/faculty/api/internships/${internshipId}/recommend-completion`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                },
+            });
+            if (res.ok) {
+                await this.load();
+                alert('Completion recommendation sent to administrators.');
+            } else {
+                const json = await res.json().catch(() => ({}));
+                alert(json.message || 'Could not recommend completion.');
+            }
         }
      }"
      x-init="load()"
@@ -28,6 +48,7 @@
                     <th class="px-4 py-3">Position</th>
                     <th class="px-4 py-3">Status</th>
                     <th class="px-4 py-3">Duration</th>
+                    <th class="px-4 py-3">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -42,15 +63,22 @@
                         <td class="px-4 py-3">
                             <span class="px-2 py-1 rounded text-xs"
                                   :class="{
-                                      'bg-green-100 text-green-700': s.status === 'ACTIVE',
-                                      'bg-amber-100 text-amber-700': s.status === 'PENDING',
-                                      'bg-blue-100 text-blue-700': s.status === 'COMPLETED',
-                                      'bg-red-100 text-red-700': s.status === 'TERMINATED',
+                                      'bg-green-100 text-green-700': s.status === 'in_progress',
+                                      'bg-amber-100 text-amber-700': ['pending_assignment','pending_verification'].includes(s.status),
+                                      'bg-blue-100 text-blue-700': s.status === 'completed',
+                                      'bg-red-100 text-red-700': ['terminated','disputed'].includes(s.status),
                                   }"
                                   x-text="s.status"
                             ></span>
                         </td>
-                        <td class="px-4 py-3 text-gray-500" x-text="s.start_date + ' – ' + s.end_date"></td>
+                        <td class="px-4 py-3 text-gray-500" x-text="formatDate(s.start_date) + ' – ' + formatDate(s.end_date)"></td>
+                        <td class="px-4 py-3">
+                            <button x-show="s.status === 'in_progress'" @click="recommendCompletion(s.internship_id)"
+                                    class="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 disabled:opacity-50">
+                                Recommend Completion
+                            </button>
+                            <span x-show="s.status !== 'in_progress'" class="text-xs text-gray-400 italic">—</span>
+                        </td>
                     </tr>
                 </template>
             </tbody>

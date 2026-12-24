@@ -19,7 +19,7 @@ class FeedbackController extends Controller
         $user = Auth::user();
         $studentId = $user->student->id ?? null;
 
-        $internship = Internship::with(['academicMentor', 'companySupervisor'])
+        $internship = Internship::with(['company', 'academicMentor.user', 'companySupervisor.user'])
             ->where('student_id', $studentId)
             ->latest('start_date')
             ->first();
@@ -35,7 +35,7 @@ class FeedbackController extends Controller
                 ->latest()
                 ->get()
                 ->map(function ($f) {
-                    $isFaculty = $f->reviewer_type === 'faculty_supervisor';
+                    $isFaculty = in_array(strtoupper((string) $f->reviewer_type), ['FACULTY', 'FACULTY_SUPERVISOR'], true);
 
                     return [
                         'name'   => $f->reviewer->name ?? 'Unknown Reviewer',
@@ -54,6 +54,9 @@ class FeedbackController extends Controller
 
             if ($latestEvaluation && is_array($latestEvaluation->criteria)) {
                 foreach ($latestEvaluation->criteria as $label => $score) {
+                    if ($label === 'recommendation' || ! is_numeric($score)) {
+                        continue;
+                    }
                     $value = (int) round((min(5, max(0, (float) $score)) / 5) * 100);
                     $competencies[] = [
                         'label' => ucwords(str_replace('_', ' ', $label)),
@@ -67,20 +70,20 @@ class FeedbackController extends Controller
                 ->where('status', 'pending')
                 ->pluck('reviewer_type'); // e.g. ['faculty_supervisor']
 
-            if ($internship->companySupervisor) {
+            if ($internship->companySupervisor?->user) {
                 $reviewers[] = [
                     'type'    => 'company_mentor',
                     'label'   => 'Company Mentor',
-                    'name'    => $internship->companySupervisor->name,
+                    'name'    => $internship->companySupervisor->user->name,
                     'pending' => $pendingRequests->contains('company_mentor'),
                 ];
             }
 
-            if ($internship->academicMentor) {
+            if ($internship->academicMentor?->user) {
                 $reviewers[] = [
                     'type'    => 'faculty_supervisor',
                     'label'   => 'Faculty Supervisor',
-                    'name'    => $internship->academicMentor->name,
+                    'name'    => $internship->academicMentor->user->name,
                     'pending' => $pendingRequests->contains('faculty_supervisor'),
                 ];
             }
@@ -99,7 +102,7 @@ class FeedbackController extends Controller
         $user = Auth::user();
         $studentId = $user->student->id ?? null;
 
-        $internship = Internship::with(['academicMentor', 'companySupervisor'])
+        $internship = Internship::with(['company', 'academicMentor.user', 'companySupervisor.user'])
             ->where('student_id', $studentId)
             ->latest('start_date')
             ->first();
@@ -107,8 +110,8 @@ class FeedbackController extends Controller
         abort_unless($internship, 404, 'No internship found.');
 
         $reviewer = $validated['reviewer_type'] === 'faculty_supervisor'
-            ? $internship->academicMentor
-            : $internship->companySupervisor;
+            ? $internship->academicMentor?->user
+            : $internship->companySupervisor?->user;
 
         abort_unless($reviewer, 422, 'No '.str_replace('_', ' ', $validated['reviewer_type']).' assigned to this internship yet.');
 
@@ -129,14 +132,19 @@ class FeedbackController extends Controller
             'message'       => $validated['message'] ?? null,
         ]);
 
+        $companyName = $internship->company?->name ?? $internship->company_name ?? 'their assigned company';
+        $relatedUrl = $validated['reviewer_type'] === 'faculty_supervisor'
+            ? route('faculty.dashboard') . '#students'
+            : route('mentor.dashboard');
+
         Notification::create([
             'notifiable_id'   => $reviewer->id,
             'notifiable_type' => \App\Models\User::class,
             'type'            => 'message',
             'title'           => 'Feedback Requested',
-            'body'            => $user->name.' requested feedback on their internship at '.$internship->company_name.
+            'body'            => $user->name.' requested feedback on their internship at '.$companyName.
                 ($feedbackRequest->message ? ': "'.$feedbackRequest->message.'"' : '.'),
-            'related_url'     => route('feedback.index'), // swap for a reviewer-facing route once that exists
+            'related_url'     => $relatedUrl,
         ]);
 
         return back()->with('success', 'Feedback request sent to your '.str_replace('_', ' ', $validated['reviewer_type']).'.');

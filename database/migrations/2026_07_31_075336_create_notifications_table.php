@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
             $table->morphs('notifiable'); // notifiable_id + notifiable_type (bigint + string), auto-indexed
-            $table->enum('type', ['submission', 'deadline', 'placement', 'message', 'system'])->default('system');
+            $table->enum('type', ['submission', 'deadline', 'placement', 'message', 'system', 'assignment'])->default('system');
             $table->string('title');
             $table->text('body')->nullable();
             $table->string('related_url')->nullable();

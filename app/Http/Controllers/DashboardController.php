@@ -3,37 +3,58 @@
 namespace App\Http\Controllers;
 
 use App\Models\Internship;
-use App\Models\WeeklyReport;
+use App\Models\Report;
+use App\Support\InternshipStatus;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    /**
+     * Post-login landing for every role: staff roles go to their own dashboard,
+     * students get the student dashboard rendered here.
+     */
+    public function index(): View|RedirectResponse
     {
         $user = Auth::user();
-        $studentId = $user->student->id ?? null;
 
-        $internship = Internship::where('student_id', $studentId)
-            ->whereIn('status', ['ACTIVE', 'PENDING'])
-            ->with([
-                'company',
-                'academicMentor.facultySupervisorProfile',
-                'companySupervisor.companyMentorProfile',
-            ])
-            ->latest('start_date')
-            ->first();
+        if ($user->hasRole('admin')) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->hasRole('faculty_supervisor')) {
+            return redirect()->route('faculty.dashboard');
+        }
+
+        if ($user->hasRole('company_mentor')) {
+            return redirect()->route('mentor.dashboard');
+        }
+
+        abort_unless($user->hasRole('student'), 403);
+
+        $studentId = $user->student?->id;
+
+        $internship = $studentId
+            ? Internship::where('student_id', $studentId)
+                ->whereIn('status', InternshipStatus::OPEN)
+                ->with(['company', 'academicMentor.user', 'companySupervisor.user'])
+                ->latest('start_date')
+                ->first()
+            : null;
 
         $weeklyReports = collect();
-        $lifecycleSteps = $this->defaultLifecycle();
+        $lifecycleSteps = [
+            ['title' => 'No Active Internship', 'desc' => 'Contact your administrator to get started', 'state' => 'upcoming'],
+        ];
         $keyContacts = [];
 
         if ($internship) {
-            $weeklyReports = WeeklyReport::where('internship_id', $internship->id)
+            $weeklyReports = Report::where('internship_id', $internship->id)
                 ->orderByDesc('created_at')
                 ->take(5)
                 ->get()
-                ->map(fn ($r) => [
+                ->map(fn($r) => [
                     'week' => $r->report_type === 'final'
                         ? 'Final Report'
                         : 'Week ' . str_pad((string) ($r->week_number ?? 0), 2, '0', STR_PAD_LEFT),
@@ -52,21 +73,23 @@ class DashboardController extends Controller
     {
         $contacts = [];
 
-        if ($internship->companySupervisor) {
+        if ($mentor = $internship->companySupervisor) {
+            $name = $mentor->user?->name ?? 'Company Supervisor';
             $contacts[] = [
-                'name' => $internship->companySupervisor->name,
-                'role' => $internship->companySupervisor->companyMentorProfile->designation ?? 'Company Supervisor',
+                'name' => $name,
+                'role' => $mentor->designation ?: 'Company Supervisor',
                 'tag' => 'COMPANY SUPERVISOR',
-                'avatar' => str_replace(' ', '+', $internship->companySupervisor->name),
+                'avatar' => urlencode($name),
             ];
         }
 
-        if ($internship->academicMentor) {
+        if ($faculty = $internship->academicMentor) {
+            $name = $faculty->user?->name ?? 'Academic Mentor';
             $contacts[] = [
-                'name' => $internship->academicMentor->name,
-                'role' => $internship->academicMentor->facultySupervisorProfile->department ?? 'Academic Mentor',
+                'name' => $name,
+                'role' => $faculty->department ?: 'Academic Mentor',
                 'tag' => 'ACADEMIC MENTOR',
-                'avatar' => str_replace(' ', '+', $internship->academicMentor->name),
+                'avatar' => urlencode($name),
             ];
         }
 
@@ -75,10 +98,12 @@ class DashboardController extends Controller
 
     private function buildLifecycle(Internship $internship): array
     {
+        $inProgress = $internship->status === InternshipStatus::IN_PROGRESS;
+
         return [
             [
                 'title' => 'Internship Started',
-                'desc' => 'Began on ' . $internship->start_date->format('M d, Y'),
+                'desc' => 'Begins on ' . $internship->start_date->format('M d, Y'),
                 'state' => 'done',
             ],
             [
@@ -91,20 +116,13 @@ class DashboardController extends Controller
             [
                 'title' => 'In Progress',
                 'desc' => "{$internship->completion_percentage}% complete, {$internship->days_remaining} days remaining",
-                'state' => $internship->status === 'ACTIVE' ? 'current' : ($internship->status === 'COMPLETED' ? 'done' : 'upcoming'),
+                'state' => $inProgress ? 'current' : 'upcoming',
             ],
             [
                 'title' => 'Completion',
                 'desc' => $internship->end_date ? 'Expected ' . $internship->end_date->format('M Y') : 'Date not yet set',
-                'state' => $internship->status === 'COMPLETED' ? 'done' : 'upcoming',
+                'state' => 'upcoming',
             ],
-        ];
-    }
-
-    private function defaultLifecycle(): array
-    {
-        return [
-            ['title' => 'No Active Internship', 'desc' => 'Contact your administrator to get started', 'state' => 'upcoming'],
         ];
     }
 }

@@ -28,4 +28,9 @@ class FacultySupervisorAssignment extends Model
     {
         return $this->belongsTo(FacultySupervisor::class);
     }
+
+    public function assignedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_by');
+    }
 }

@@ -11,7 +11,7 @@ class StudentDocument extends Model
     use HasFactory;
 
     protected $fillable = [
-        'student_id', 'uploaded_by', 'file_name', 'file_path',
+        'student_id', 'uploaded_by', 'report_id', 'file_name', 'file_path',
         'file_size_kb', 'type', 'status', 'uploaded_at',
     ];
 
@@ -22,6 +22,11 @@ class StudentDocument extends Model
     public function student()
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function report()
+    {
+        return $this->belongsTo(Report::class);
     }
 
     public function uploader()

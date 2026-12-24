@@ -1,6 +1,6 @@
 # IMS — Error Handling
 
-Table/API names match `architecture.md` and `database.md`. Laravel 12 conventions throughout.
+Table/API names match `architecture.md` and `database.md`. Laravel 13 conventions throughout.
 
 ## 1. Custom Exception Strategy
 
@@ -98,7 +98,7 @@ Each maps to a specific HTTP status + response shape in the central handler (see
 
 ## 11. Central Error-Handling Strategy (Laravel)
 
-- All exception handling centralized in `App\Exceptions\Handler` (Laravel 12's `bootstrap/app.php` `->withExceptions()` closure):
+- All exception handling centralized in `App\Exceptions\Handler` (Laravel 13's `bootstrap/app.php` `->withExceptions()` closure):
   - Domain exceptions (`ImsException` subclasses) are mapped to their specific status + message via a lookup in the handler.
   - `ValidationException` → `422` (framework default, JSON-shaped to match §9 via a custom `invalidJson()` override).
   - `AuthenticationException` → `401`.

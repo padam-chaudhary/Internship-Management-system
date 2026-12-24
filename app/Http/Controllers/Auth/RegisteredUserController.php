@@ -18,6 +18,8 @@ class RegisteredUserController extends Controller
 {
     public function create(): View
     {
+        abort_unless(config('ims.allow_public_registration'), 404);
+
         return view('auth.register');
     }
 
@@ -26,18 +28,19 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(config('ims.allow_public_registration'), 404);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'student_id' => ['required', 'string', 'max:50', 'unique:students,student_id_number'],
+            'student_id' => ['required', 'string', 'max:50', 'unique:students,student_code'],
             'program' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'password' => [
                 'required',
                 'confirmed',
-                Rules\Password::min(6)->max(16)->mixedCase()->numbers()->symbols(),
+                Rules\Password::min(8)->letters()->mixedCase()->numbers(),
             ],
-            'terms' => ['accepted'],
-        ]);
+                    ]);
 
         $user = DB::transaction(function () use ($validated) {
             $user = User::create([
@@ -50,10 +53,11 @@ class RegisteredUserController extends Controller
 
             Student::create([
                 'user_id' => $user->id,
+                'name' => $validated['name'],
+                'email' => $validated['email'],
                 'source' => 'external',
                 'job_portal_student_id' => null,
-                'student_code' => null,
-                'student_id_number' => $validated['student_id'],
+                'student_code' => $validated['student_id'],
                 'program' => $validated['program'],
             ]);
 

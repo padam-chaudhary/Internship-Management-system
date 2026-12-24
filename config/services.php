@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'job_portal' => [
+        'url' => env('JOB_PORTAL_URL'),
+        'token' => env('JOB_PORTAL_TOKEN'),
+    ],
+
 ];

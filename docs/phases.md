@@ -7,16 +7,16 @@ Table/API/role names match `architecture.md` and `database.md` exactly. Each pha
 ## Phase 1 — Foundation and MVP
 
 ### Objectives
-Stand up the Laravel 12 project with working auth and RBAC for all four roles, so every later phase has a role-aware foundation to build on.
+Stand up the Laravel 13 project with working auth and RBAC for all four roles, so every later phase has a role-aware foundation to build on.
 
 ### Features
-- Laravel 12 project scaffolded, MySQL 8 connected, Vite build working.
+- Laravel 13 project scaffolded, MySQL 8 connected, Vite build working.
 - Laravel Breeze installed (Blade stack) for session auth.
 - Spatie Laravel Permission installed; roles seeded: `admin`, `student`, `faculty_supervisor`, `company_mentor`.
 - `users` table extended (phone, profile_image, is_active).
 - Role-specific profile tables created (empty/stub): `students`, `faculty_supervisors`, `company_mentors` (linked 1:1 to `users`).
 - Role-based post-login redirect + role-guarded route groups (`role:admin`, etc.).
-- Base layout (Bootstrap 5, Bootstrap Icons, SweetAlert2, DataTables, Chart.js assets wired via Vite) with per-role dashboard shell (empty widgets).
+- Base layout (Tailwind CSS + Bootstrap 5 + Bootstrap Icons via Vite, Alpine.js interactivity) with per-role dashboard shell (empty widgets).
 - Admin can create users of any role manually (no Job Portal integration yet).
 
 ### Development Checklist
@@ -27,7 +27,7 @@ Stand up the Laravel 12 project with working auth and RBAC for all four roles, s
 - [ ] Migrations: extend `users`, create `students`, `faculty_supervisors`, `company_mentors` (profile-only, no FKs to internships yet)
 - [ ] `RoleRedirectMiddleware` + route groups per role
 - [ ] Base Blade layout + per-role dashboard views (static shells)
-- [ ] Install Vite deps: Bootstrap 5, Bootstrap Icons, SweetAlert2, DataTables, Chart.js
+- [ ] Install Vite deps: Bootstrap 5, Bootstrap Icons, Tailwind CSS, Alpine.js (DataTables, Chart.js, SweetAlert2 not yet installed)
 - [ ] Admin "Create User" flow (assign role at creation)
 - [ ] PHPUnit installed, one smoke test per role login
 

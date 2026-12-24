@@ -19,18 +19,14 @@ class FacultySupervisor extends Model
     }
 
     /**
-     * Internships this supervisor oversees. Internship has no faculty_supervisor_id
-     * column — it stores academic_mentor_id pointing straight at users.id.
-     * So the join is faculty_supervisors.user_id <-> internships.academic_mentor_id,
-     * not the default faculty_supervisors.id <-> internships.faculty_supervisor_id.
+     * Internships this supervisor oversees.
+     * internships.academic_mentor_id references faculty_supervisors.id.
      */
     public function internships(): HasMany
     {
-        return $this->hasMany(Internship::class, 'academic_mentor_id', 'user_id');
+        return $this->hasMany(Internship::class, 'academic_mentor_id');
     }
 
-    // TODO: FacultySupervisorAssignment model not yet reviewed — paste it if you
-    // still need this relation; I can't verify its columns without seeing it.
     public function assignments(): HasMany
     {
         return $this->hasMany(FacultySupervisorAssignment::class);

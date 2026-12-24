@@ -30,14 +30,12 @@ class CompanyMentor extends Model
     }
 
     /**
-     * Internships this mentor supervises. Internship has no company_mentor_id
-     * column — it stores company_supervisor_id pointing straight at users.id.
-     * So the join is company_mentors.user_id <-> internships.company_supervisor_id,
-     * not the default company_mentors.id <-> internships.company_mentor_id.
+     * Internships this mentor supervises.
+     * internships.company_supervisor_id references company_mentors.id.
      */
     public function internships(): HasMany
     {
-        return $this->hasMany(Internship::class, 'company_supervisor_id', 'user_id');
+        return $this->hasMany(Internship::class, 'company_supervisor_id');
     }
 
     public function evaluations(): HasMany

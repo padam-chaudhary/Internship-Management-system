@@ -20,6 +20,14 @@ class AuthenticationTest extends TestCase
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();
+        \App\Models\Student::create([
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'source' => 'external',
+            'student_code' => 'TEST-0001',
+            'program' => 'Test Program',
+        ]);
 
         $response = $this->post('/login', [
             'email' => $user->email,

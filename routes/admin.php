@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\InternshipWorkflowController;
+use App\Http\Controllers\Admin\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,10 +29,16 @@ Route::middleware(['auth', 'role:admin'])
 
         // ---- JSON data endpoints, one per sidebar section ----
         Route::get('/api/overview', [AdminDashboardController::class, 'overview'])->name('api.overview');
+        Route::get('/api/users', [UserManagementController::class, 'index'])->name('api.users');
         Route::get('/api/students', [AdminDashboardController::class, 'students'])->name('api.students');
         Route::get('/api/internships', [AdminDashboardController::class, 'internships'])->name('api.internships');
         Route::get('/api/companies', [AdminDashboardController::class, 'companies'])->name('api.companies');
         Route::get('/api/faculty-supervisors', [AdminDashboardController::class, 'facultySupervisors'])->name('api.facultySupervisors');
+        Route::get('/api/users/eligible-faculty-supervisors', [AdminDashboardController::class, 'eligibleFacultySupervisorUsers'])
+            ->name('api.eligibleFacultySupervisorUsers');
+
+        Route::post('/faculty-supervisors', [AdminDashboardController::class, 'storeFacultySupervisor'])
+            ->name('facultySupervisors.store');
         Route::get('/api/company-mentors', [AdminDashboardController::class, 'companyMentors'])->name('api.companyMentors');
         Route::get('/api/weekly-reports', [AdminDashboardController::class, 'weeklyReports'])->name('api.weeklyReports');
         Route::get('/api/documents', [AdminDashboardController::class, 'documents'])->name('api.documents');
@@ -39,13 +47,36 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/api/analytics', [AdminDashboardController::class, 'analytics'])->name('api.analytics');
         Route::get('/api/sync-logs', [AdminDashboardController::class, 'syncLogs'])->name('api.syncLogs');
         Route::get('/api/settings', [AdminDashboardController::class, 'settings'])->name('api.settings');
+        Route::get('/api/section/{section}', [AdminDashboardController::class, 'section'])->name('api.section');
 
         // ---- Actions ----
-        Route::post('/internships/{internship}/verify', [AdminDashboardController::class, 'verifyInternship'])->name('internships.verify');
-        Route::post('/internships/verify-all', [AdminDashboardController::class, 'verifyAllInternships'])->name('internships.verifyAll');
+        // ---- Actions ----
+        Route::post('/internships', [AdminDashboardController::class, 'storeInternship'])->name('internships.store');
         Route::post('/job-portal/sync', [AdminDashboardController::class, 'triggerSync'])->name('jobportal.sync');
         Route::patch('/notifications/read-all', [AdminDashboardController::class, 'markAllNotificationsRead'])->name('notifications.readAll');
         Route::post('/settings/rotate-token', [AdminDashboardController::class, 'rotateToken'])->name('settings.rotateToken');
+        Route::post('/companies', [AdminDashboardController::class, 'storeCompany'])->name('companies.store');
+        Route::patch('/companies/{company}', [AdminDashboardController::class, 'updateCompany'])->name('companies.update');
+        Route::post('/companies/{company}/deactivate', [AdminDashboardController::class, 'deactivateCompany'])->name('companies.deactivate');
+        Route::patch('/internships/{internship}', [AdminDashboardController::class, 'updateInternship'])->name('internships.update');
+
+        // ---- docs/phases.md Phase 1-3: users, mentor invites, assignments, completion ----
+        Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::post('/company-mentors', [UserManagementController::class, 'inviteMentor'])->name('companyMentors.invite');
+        Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::post('/users/{user}/deactivate', [UserManagementController::class, 'deactivate'])->name('users.deactivate');
+        Route::patch('/users/{user}/roles', [UserManagementController::class, 'updateRoles'])->name('users.updateRoles');
+        Route::patch('/company-mentors/{mentor}', [UserManagementController::class, 'updateMentor'])->name('companyMentors.update');
+        Route::post('/company-mentors/{mentor}/deactivate', [UserManagementController::class, 'deactivateMentor'])->name('companyMentors.deactivate');
+
+        Route::post('/internships/{internship}/assign-supervisor', [InternshipWorkflowController::class, 'assignSupervisor'])
+            ->name('internships.assignSupervisor');
+        Route::post('/internships/{internship}/assign-mentor', [InternshipWorkflowController::class, 'assignMentor'])
+            ->name('internships.assignMentor');
+        Route::get('/internships/{internship}/completion-checklist', [InternshipWorkflowController::class, 'checklist'])
+            ->name('internships.completionChecklist');
+        Route::patch('/internships/{internship}/status', [InternshipWorkflowController::class, 'updateStatus'])
+            ->name('internships.updateStatus');
     });
 
 // Shared, role-agnostic API actions referenced directly by admin partials

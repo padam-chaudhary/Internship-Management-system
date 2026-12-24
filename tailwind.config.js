@@ -9,6 +9,13 @@ export default {
         './resources/views/**/*.blade.php',
     ],
 
+    safelist: [
+        'border-emerald-400', 'bg-emerald-50',
+        'border-blue-400', 'bg-blue-50',
+        'border-amber-400', 'bg-amber-50',
+        'border-rose-400', 'bg-rose-50',
+    ],
+
     theme: {
         extend: {
             fontFamily: {

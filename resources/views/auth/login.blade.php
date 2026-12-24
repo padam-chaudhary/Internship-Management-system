@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign In - IMS Dashboard</title>
+    <link rel="icon" href="{{ asset('images/AIC-logo.jpeg') }}" type="image/jpeg">
+    <link rel="apple-touch-icon" href="{{ asset('images/AIC-logo.jpeg') }}">
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -98,9 +100,9 @@
                             Sign In <i class="bi bi-arrow-right ms-1"></i>
                         </button>
 
-                        <p class="signup-text mb-0">
+                        <p class="text-center small mt-3">
                             Don't have an account?
-                            <a href="{{ route('register') }}">Register here</a>
+                            <a href="{{ route('register') }}" class="text-primary fw-medium">Register</a>
                         </p>
                     </form>
                 </div>

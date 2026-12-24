@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\ActivityLog;
+use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,10 +49,10 @@ class ProfileController extends Controller
         // Program / Student ID are only ever writable for external students —
         // job-portal-sourced students never send these fields (see
         // ProfileUpdateRequest::rules()), so this only fires when relevant.
-        if ($student && $student->isExternal() && isset($validated['student_id_number'])) {
+        if ($student && $student->isExternal() && isset($validated['student_code'])) {
             $student->update([
-                'student_id_number' => $validated['student_id_number'],
-                'program' => $validated['program'],
+                'student_code' => $validated['student_code'],
+                'program' => $validated['program'] ?? $student->program,
             ]);
         }
 
@@ -61,42 +64,21 @@ class ProfileController extends Controller
      */
     public function updatePhoto(Request $request): RedirectResponse
     {
-        \Log::info('=== Photo upload started ===');
-        \Log::info('Has file?', ['has_file' => $request->hasFile('photo')]);
-
-        if ($request->hasFile('photo')) {
-            \Log::info('File details', [
-                'original_name' => $request->file('photo')->getClientOriginalName(),
-                'mime' => $request->file('photo')->getMimeType(),
-                'size_kb' => round($request->file('photo')->getSize() / 1024, 1),
-                'is_valid' => $request->file('photo')->isValid(),
-            ]);
-        }
-
-        $validated = $request->validate([
+        $request->validate([
             'photo' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
         ]);
 
-        \Log::info('Validation passed');
-
         $user = $request->user();
-        \Log::info('User', ['id' => $user->id, 'name' => $user->name]);
-
-        if ($user->profile_photo_path) {
-            Storage::disk('public')->delete($user->profile_photo_path);
-            \Log::info('Old photo deleted', ['old_path' => $user->profile_photo_path]);
-        }
+        $oldPath = $user->profile_photo_path;
 
         $path = $request->file('photo')->store('profile-photos', 'public');
-        \Log::info('New file stored', ['path' => $path]);
 
-        $saveResult = $user->forceFill(['profile_photo_path' => $path])->save();
-        \Log::info('Save result', ['success' => $saveResult]);
+        $user->forceFill(['profile_photo_path' => $path])->save();
 
-        $fresh = $user->fresh();
-        \Log::info('Fresh value after save', ['profile_photo_path' => $fresh->profile_photo_path]);
-
-        \Log::info('=== Photo upload finished ===');
+        // Delete the old file only after the new one is stored and saved.
+        if ($oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
 
         return Redirect::route('profile.edit')->with('status', 'photo-updated');
     }
@@ -117,7 +99,9 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's account.
+     * Deactivate the user's account instead of deleting it.
+     * Records are never deleted (docs/architecture.md); the account is flagged
+     * for admin review and the user is logged out.
      */
     public function destroy(Request $request): RedirectResponse
     {
@@ -129,11 +113,30 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        $user->forceFill(['deactivation_requested_at' => now()])->save();
+
+        ActivityLog::record(
+            $user->id,
+            'user.deactivation_requested',
+            User::class,
+            $user->id,
+            "Account deactivation requested by {$user->email}"
+        );
+
+        foreach (User::role('admin')->get() as $admin) {
+            Notification::create([
+                'notifiable_id'   => $admin->id,
+                'notifiable_type' => User::class,
+                'type'            => 'system',
+                'title'           => 'Account Deactivation Requested',
+                'body'            => "{$user->name} ({$user->email}) requested account deactivation.",
+                'related_url'     => route('admin.dashboard'),
+            ]);
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return Redirect::to('/');
+        return Redirect::to('/')->with('status', 'deactivation-requested');
     }
 }

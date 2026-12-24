@@ -18,8 +18,15 @@ class Company extends Model
         'address',
     ];
 
+    protected $casts = ['is_active' => 'boolean'];
+
     public function internships(): HasMany
     {
         return $this->hasMany(Internship::class);
+    }
+
+    public function mentors(): HasMany
+    {
+        return $this->hasMany(CompanyMentor::class);
     }
 }

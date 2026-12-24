@@ -9,6 +9,7 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 // class User extends Authenticatable implements MustVerifyEmail
@@ -35,6 +36,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'is_active' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -62,14 +64,21 @@ class User extends Authenticatable
         return $this->hasOne(CompanyMentor::class);
     }
 
-    public function internships(): HasMany
+    public function internships(): HasManyThrough
     {
-        return $this->hasMany(Internship::class, 'student_id');
+        return $this->hasManyThrough(
+            Internship::class,
+            Student::class,
+            'user_id',
+            'student_id',
+            'id',
+            'id'
+        );
     }
 
     public function reports(): HasMany
     {
-        return $this->hasMany(WeeklyReport::class);
+        return $this->hasMany(Report::class);
     }
 
     public function documents(): HasMany
@@ -78,12 +87,12 @@ class User extends Authenticatable
     }
 
     public function notifications(): MorphMany
-{
-    return $this->morphMany(Notification::class, 'notifiable')->latest();
-}
+    {
+        return $this->morphMany(Notification::class, 'notifiable')->latest();
+    }
 
-public function unreadNotifications(): MorphMany
-{
-    return $this->notifications()->whereNull('read_at');
-}
+    public function unreadNotifications(): MorphMany
+    {
+        return $this->notifications()->whereNull('read_at');
+    }
 }

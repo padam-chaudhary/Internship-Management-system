@@ -30,9 +30,9 @@ class ProfileUpdateRequest extends FormRequest
         // Only externally-registered students may edit these —
         // job-portal-imported students keep them locked to the sync data.
         if ($student && $student->isExternal()) {
-            $rules['student_id_number'] = [
+            $rules['student_code'] = [
                 'required', 'string', 'max:50',
-                Rule::unique('students', 'student_id_number')->ignore($student->id),
+                Rule::unique('students', 'student_code')->ignore($student->id),
             ];
             $rules['program'] = ['required', 'string', 'max:150'];
         }

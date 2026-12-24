@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create an Account - IMS</title>
+    <link rel="icon" href="{{ asset('images/AIC-logo.jpeg') }}" type="image/jpeg">
+    <link rel="apple-touch-icon" href="{{ asset('images/AIC-logo.jpeg') }}">
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -45,13 +47,6 @@
             @csrf
 
             <div class="mb-3">
-                <label for="role" class="form-label">Register As</label>
-                <select class="form-select" id="role" name="role">
-                    <option value="student" selected>Student</option>
-                </select>
-            </div>
-
-            <div class="mb-3">
                 <label for="name" class="form-label">Full Name</label>
                 <input type="text" class="form-control" id="name" name="name"
                        placeholder="Ram Thapa" value="{{ old('name') }}" required autofocus>
@@ -59,9 +54,8 @@
 
             <div class="mb-3">
     <label for="student_id" class="form-label">Student ID</label>
-    <input type="text" class="form-control" id="student_id" name="student_id"
+    <input type="number" class="form-control" id="student_id" name="student_id"
            placeholder="2024001" value="{{ old('student_id') }}" required>
-</div>
 
             <div class="mb-3">
     <label for="program" class="form-label">Program</label>
@@ -109,12 +103,12 @@
     </div>
 </div>
 
-            <div class="form-check mb-4">
-                <input class="form-check-input" type="checkbox" id="terms" name="terms" required>
-                <label class="form-check-label" for="terms">
-                    I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
-                </label>
-            </div>
+ {{-- <div class="form-check mb-4">
+                 <input class="form-check-input" type="checkbox" id="terms" name="terms" required>
+                 <label class="form-check-label" for="terms">
+                     I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+                 </label>
+             </div> --}}
 
             <button type="submit" class="btn btn-create w-100 mb-3">
                 Create Account <i class="bi bi-arrow-right ms-1"></i>

@@ -2,18 +2,93 @@
 <x-student-dashboard-layout>
 
     @if (! $internship)
-        <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+        <div class="max-w-2xl bg-white rounded-2xl border border-slate-200 p-8">
             <h2 class="text-slate-800 font-semibold text-lg">No Internship Found</h2>
-            <p class="text-sm text-slate-500 mt-2">You don't have an active internship record yet. Check back once your placement has been set up.</p>
+            @if (config('ims.student_can_register_internship'))
+            <p class="text-sm text-slate-500 mt-1">
+                Already secured a placement? Register it below. A company mentor will verify it
+                before you can start submitting weekly reports.
+            </p>
+            @else
+            <p class="text-sm text-slate-500 mt-1">
+                Your internship record has not been created yet. The college administrator creates it
+                after your selection is confirmed on the Job Portal, then assigns your faculty supervisor
+                and company mentor. You will be notified when it is ready.
+            </p>
+            @endif
+
+            @if ($errors->any())
+                <div class="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @if (config('ims.student_can_register_internship'))
+            <form method="POST" action="{{ route('internship.store') }}" class="mt-6 space-y-5"
+                  x-data="{ companyId: '{{ old('company_id') }}' }">
+                @csrf
+
+                <div>
+                    <label for="company_id" class="block text-sm font-medium text-slate-700 mb-1">Company</label>
+                    <select id="company_id" name="company_id" x-model="companyId"
+                            class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                        <option value="">My company isn't listed</option>
+                        @foreach ($companies as $company)
+                            <option value="{{ $company->id }}">{{ $company->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div x-show="!companyId" x-transition>
+                    <label for="company_name" class="block text-sm font-medium text-slate-700 mb-1">Company name</label>
+                    <input id="company_name" type="text" name="company_name" value="{{ old('company_name') }}"
+                           class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                    <p class="text-xs text-slate-400 mt-1">An administrator will link unlisted companies before verification.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label for="position" class="block text-sm font-medium text-slate-700 mb-1">Position</label>
+                        <input id="position" type="text" name="position" value="{{ old('position') }}" required
+                               class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                    </div>
+                    <div>
+                        <label for="department" class="block text-sm font-medium text-slate-700 mb-1">Department <span class="text-slate-400 font-normal">(optional)</span></label>
+                        <input id="department" type="text" name="department" value="{{ old('department') }}"
+                               class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                    </div>
+                    <div>
+                        <label for="start_date" class="block text-sm font-medium text-slate-700 mb-1">Start date</label>
+                        <input id="start_date" type="date" name="start_date" value="{{ old('start_date') }}" required
+                               class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                    </div>
+                    <div>
+                        <label for="end_date" class="block text-sm font-medium text-slate-700 mb-1">End date</label>
+                        <input id="end_date" type="date" name="end_date" value="{{ old('end_date') }}" required
+                               class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+                    Submit for Verification
+                </button>
+            </form>
+            @endif
         </div>
     @else
         @php
             $statusStyles = [
-                'ACTIVE'    => 'text-emerald-600 bg-emerald-50',
-                'COMPLETED' => 'text-blue-600 bg-blue-50',
-                'PENDING'   => 'text-amber-600 bg-amber-50',
-                'TERMINATED'=> 'text-rose-600 bg-rose-50',
-                'DISPUTED'  => 'text-rose-600 bg-rose-50',
+                'in_progress'          => 'text-emerald-600 bg-emerald-50',
+                'completed'            => 'text-blue-600 bg-blue-50',
+                'pending_verification' => 'text-amber-600 bg-amber-50',
+                'pending_assignment'   => 'text-amber-600 bg-amber-50',
+                'terminated'           => 'text-rose-600 bg-rose-50',
+                'disputed'             => 'text-rose-600 bg-rose-50',
             ];
             $reportStatusStyles = [
                 'PENDING'        => 'bg-amber-50 text-amber-600',

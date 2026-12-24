@@ -1,6 +1,6 @@
 # IMS — Security
 
-Applies to Laravel 12, MySQL 8, Laravel Sanctum, Blade, Bootstrap 5, and the REST API integration with the College Job Portal. Role slugs and table/API names match `architecture.md` and `database.md`.
+Applies to Laravel 13, MySQL 8.3, Laravel Sanctum, Blade, Bootstrap 5, and the REST API integration with the College Job Portal. Role slugs and table/API names match `architecture.md` and `database.md`.
 
 ## 1. Authentication
 

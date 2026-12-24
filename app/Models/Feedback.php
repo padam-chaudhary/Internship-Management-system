@@ -11,6 +11,7 @@ class Feedback extends Model
     use HasFactory;
 
     protected $fillable = [
+        'weekly_report_id',
         'internship_id',
         'reviewer_id',
         'reviewer_type',

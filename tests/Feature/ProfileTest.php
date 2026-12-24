@@ -3,12 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RoleSeeder::class);
+    }
 
     public function test_profile_page_is_displayed(): void
     {
@@ -61,7 +69,7 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account(): void
+    public function test_user_can_request_deactivation_instead_of_deletion(): void
     {
         $user = User::factory()->create();
 
@@ -76,10 +84,13 @@ class ProfileTest extends TestCase
             ->assertRedirect('/');
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+
+        // Records are never deleted: the account is flagged for deactivation.
+        $this->assertNotNull($user->fresh());
+        $this->assertNotNull($user->fresh()->deactivation_requested_at);
     }
 
-    public function test_correct_password_must_be_provided_to_delete_account(): void
+    public function test_correct_password_must_be_provided_to_request_deactivation(): void
     {
         $user = User::factory()->create();
 
@@ -95,5 +106,6 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+        $this->assertNull($user->fresh()->deactivation_requested_at);
     }
 }

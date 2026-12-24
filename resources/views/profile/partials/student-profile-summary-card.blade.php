@@ -49,7 +49,7 @@
         </div>
         <div class="flex items-center justify-between">
             <span class="text-slate-400">Student ID</span>
-            <span class="font-medium text-slate-700">{{ $student->student_id_number ?? '—' }}</span>
+            <span class="font-medium text-slate-700">{{ $student->student_code ?? '—' }}</span>
         </div>
         <div class="flex items-center justify-between">
             <span class="text-slate-400">Program</span>
